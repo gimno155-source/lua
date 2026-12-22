@@ -1,45 +1,209 @@
-local function getGitSoundId(GithubSoundPath, AssetName)
-  local Url = GithubSoundPath
-  writefile(AssetName..".mp3", game:HttpGet(Url)) 
-  return getcustomasset(AssetName..".mp3")
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local ContentProvider = game:GetService("ContentProvider")
+local SoundService = game:GetService("SoundService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local fenv = getfenv()
+
+local function join(parts) return table.concat(parts) end
+
+writefile(
+    "po.mp3",
+    game:HttpGet("https://raw.githubusercontent.com/ipadys/core/refs/heads/main/audio_2025-12-04_15-22-47.mp3")
+)
+
+local oldSound = workspace:FindFirstChild("DeltaBoom")
+if oldSound then oldSound:Destroy() end
+
+local Sound = Instance.new("Sound")
+Sound.Name = "DeltaBoom"
+Sound.Parent = workspace
+Sound.SoundId = fenv.getcustomasset("po.mp3")
+Sound.Volume = 10
+Sound.Looped = true
+Sound:Play()
+
+local function loadImage(fileName, url)
+    writefile(fileName, game:HttpGet(url))
+    return fenv.getcustomasset(fileName)
 end
 
-local f = getGitSoundId("https://raw.githubusercontent.com/ipadys/core/refs/heads/main/audio_2025-12-04_15-22-47.mp3", "po")
+local centerImageAsset = loadImage(
+    "dsf.jpg",
+    "https://raw.githubusercontent.com/ipadys/core/refs/heads/main/photo_2025-12-03_21-03-11.jpg"
+)
 
-local dd = Instance.new("Sound")
-dd.Parent = workspace
-dd.SoundId = f
-dd.Volume = 10
-dd.Looped = true
-dd:Play()
+local HEART_IMAGES = {
+    { file = "tap1.jpg", url = join({
+        "https://", "github.com/", "naa581663-bot/Ksoskske/raw/",
+        "57fdd7135722e7a06f0f29c28d5dac2b455aa4b3/", "IMG_1510.jpeg" }) },
+    { file = "tap2.png", url = join({
+        "https://", "raw.githubusercontent.com/", "gimno155-source/Hitbox/",
+        "2f2bb78ae1e7a5e1fbeac726518fbab44e18cec3/", "IMG_1686.png" }) },
+    { file = "tap3.jpg", url = join({
+        "https://", "raw.githubusercontent.com/", "viwochk/siei/main/",
+        "IMG_4257.jpeg" }) },
+}
 
-local function getGitImageId(GithubSoundPath, AssetName)
-  local Url = GithubSoundPath
-  writefile(AssetName..".jpg", game:HttpGet(Url)) 
-  return getcustomasset(AssetName..".jpg")
+local heartImageAssets = {}
+for i, entry in ipairs(HEART_IMAGES) do
+    heartImageAssets[i] = loadImage(entry.file, entry.url)
 end
 
-local V = getGitImageId("https://raw.githubusercontent.com/ipadys/core/refs/heads/main/photo_2025-12-03_21-03-11.jpg", "dsf")
+local existingGui = playerGui:FindFirstChild("DeltaCenterAndTapGui")
+if existingGui then existingGui:Destroy() end
 
-local dd1 = Instance.new("ScreenGui")
-dd1.DisplayOrder = 999
-dd1.Parent = game.Players.LocalPlayer.PlayerGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "DeltaCenterAndTapGui"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = playerGui
 
-local d = Instance.new("ImageLabel")
-d.Image = V
-d.Size = UDim2.new(0, 600, 0, 600)
-d.BackgroundTransparency = 1
-d.Position = UDim2.new(0.5, 0, 0.5, 0)
-d.AnchorPoint = Vector2.new(0.5, 0.5)
-d.Parent = dd1
+local heartContainer = Instance.new("Frame")
+heartContainer.Name = "HeartBorderContainer"
+heartContainer.AnchorPoint = Vector2.new(0.5, 0.5)
+heartContainer.Position = UDim2.new(0.5, 0, 0.5, 0)
+heartContainer.Size = UDim2.new(0.88, 0, 0.88, 0)
+heartContainer.BackgroundTransparency = 1
+heartContainer.ZIndex = 12
+heartContainer.Parent = screenGui
 
-local t = Instance.new("TextLabel")
-t.Text = "Hailey said you hello!"
-t.TextScaled = true
-t.Size = UDim2.new(0, 200, 0, 100)
-t.TextColor3 = Color3.new(1, 1, 1)
-t.BackgroundTransparency = 1
-t.Position = UDim2.new(0.5, 0, 0.5, 0)
-t.AnchorPoint = Vector2.new(0.5, 0.5)
-t.ZIndex = 999
-t.Parent = dd1
+local heartAspect = Instance.new("UIAspectRatioConstraint")
+heartAspect.AspectRatio = 1
+heartAspect.AspectType = Enum.AspectType.FitWithinMaxSize
+heartAspect.DominantAxis = Enum.DominantAxis.Height
+heartAspect.Parent = heartContainer
+
+local allImages = {}
+
+for i = 0, 23 do
+    local t = (i / 24) * math.pi * 2
+    local hx = 16 * (math.sin(t) ^ 3)
+    local hy = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+    local normX = 0.5 + (hx / 38)
+    local normY = 0.48 - (hy / 36)
+
+    local piece = Instance.new("ImageLabel")
+    piece.Name = "HeartPiece_" .. (i + 1)
+    piece.AnchorPoint = Vector2.new(0.5, 0.5)
+    piece.Position = UDim2.new(normX, 0, normY, 0)
+    piece.Size = UDim2.new(0.11, 0, 0.11, 0)
+    piece.BackgroundTransparency = 1
+    piece.Image = heartImageAssets[(i % #heartImageAssets) + 1]
+    piece.ScaleType = Enum.ScaleType.Fit
+    piece.ZIndex = 14
+    piece.Parent = heartContainer
+    table.insert(allImages, piece)
+end
+
+local centerImage = Instance.new("ImageLabel")
+centerImage.Name = "CenterSquareImage"
+centerImage.AnchorPoint = Vector2.new(0.5, 0.5)
+centerImage.Position = UDim2.new(0.5, 0, 0.52, 0)
+centerImage.Size = UDim2.new(0.52, 0, 0.52, 0)
+centerImage.BackgroundTransparency = 1
+centerImage.Image = centerImageAsset
+centerImage.ScaleType = Enum.ScaleType.Stretch
+centerImage.ZIndex = 18
+centerImage.Parent = heartContainer
+table.insert(allImages, centerImage)
+
+local squareConstraint = Instance.new("UIAspectRatioConstraint")
+squareConstraint.AspectRatio = 1
+squareConstraint.AspectType = Enum.AspectType.FitWithinMaxSize
+squareConstraint.DominantAxis = Enum.DominantAxis.Height
+squareConstraint.Parent = centerImage
+
+local centerLabel = Instance.new("TextLabel")
+centerLabel.Name = "CenterLabel"
+centerLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+centerLabel.Position = UDim2.new(0.5, 0, 0.5, 0)
+centerLabel.Size = UDim2.new(0.68, 0, 0.2, 0)
+centerLabel.BackgroundTransparency = 1
+centerLabel.Text = "u so scammer stupd"
+centerLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+centerLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+centerLabel.TextStrokeTransparency = 0
+centerLabel.TextScaled = true
+centerLabel.Font = Enum.Font.GothamBlack
+centerLabel.ZIndex = 22
+centerLabel.Parent = centerImage
+
+task.spawn(function()
+    pcall(function() ContentProvider:PreloadAsync(allImages) end)
+end)
+
+local function kickSound()
+    pcall(function()
+        if Sound and Sound.Parent then
+            if not Sound.IsPlaying then Sound:Play() end
+        end
+    end)
+end
+
+Sound.Ended:Connect(kickSound)
+
+local tapIndex = 0
+local lastTapTime = 0
+local popInInfo = TweenInfo.new(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local fadeOutInfo = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+
+local function spawnTapImageAt(positionVec2)
+    kickSound()
+
+    local now = os.clock()
+    if now - lastTapTime < 0.05 then return end
+    lastTapTime = now
+
+    tapIndex = (tapIndex % #heartImageAssets) + 1
+    local currentAsset = heartImageAssets[tapIndex]
+
+    local tapImg = Instance.new("ImageLabel")
+    tapImg.Name = "TapEffectImage_" .. tapIndex
+    tapImg.AnchorPoint = Vector2.new(0.5, 0.5)
+    tapImg.Position = UDim2.fromOffset(positionVec2.X, positionVec2.Y)
+    tapImg.Size = UDim2.fromOffset(80, 80)
+    tapImg.BackgroundTransparency = 1
+    tapImg.Image = currentAsset
+    tapImg.ImageTransparency = 0.15
+    tapImg.ScaleType = Enum.ScaleType.Fit
+    tapImg.ZIndex = 30
+    tapImg.Parent = screenGui
+
+    TweenService:Create(tapImg, popInInfo, {
+        Size = UDim2.fromOffset(145, 145),
+        ImageTransparency = 0
+    }):Play()
+
+    task.delay(0.65, function()
+        if tapImg and tapImg.Parent then
+            local fadeTween = TweenService:Create(tapImg, fadeOutInfo, {
+                Size = UDim2.fromOffset(115, 115),
+                ImageTransparency = 1
+            })
+            fadeTween:Play()
+            fadeTween.Completed:Connect(function()
+                if tapImg and tapImg.Parent then tapImg:Destroy() end
+            end)
+        end
+    end)
+end
+
+UserInputService.TouchTap:Connect(function(touchPositions)
+    if touchPositions and #touchPositions > 0 then
+        spawnTapImageAt(touchPositions[1])
+    end
+end)
+
+UserInputService.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch then
+        spawnTapImageAt(input.Position)
+    elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+        local mp = UserInputService:GetMouseLocation()
+        spawnTapImageAt(Vector2.new(mp.X, mp.Y))
+    end
+end)
